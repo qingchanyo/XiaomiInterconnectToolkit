@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">小米手机文件服务解锁</string>
+    <string name="app_description">解除设备互联文件服务的机型白名单。需要 Modern Xposed API 102；保留原有组件检查及手机授权。</string>
+</resources>
