@@ -103,7 +103,27 @@ pub fn apply(path: &Path) -> Result<PatchOutcome> {
 }
 
 pub fn revert(path: &Path) -> Result<()> {
-    install::restore_backup(path)
+    let mut data = std::fs::read(path)?;
+    // Undo only these two known edits. A whole-file old backup could erase
+    // the independently applied RemoteFileManager gate in the same main.js.
+    revert_bytes(&mut data)?;
+    install::write_file_atomic(path, &data)
+}
+
+fn revert_bytes(data: &mut Vec<u8>) -> Result<()> {
+    replace_signature(
+        data,
+        PATCHED_MOUSE_HANDLER,
+        ORIGINAL_MOUSE_HANDLER,
+        "快捷键鼠标事件处理器",
+    )?;
+    replace_signature(
+        data,
+        PATCHED_SEARCH_FLAGS,
+        ORIGINAL_SEARCH_FLAGS,
+        "搜索快捷键鼠标按键开关",
+    )?;
+    Ok(())
 }
 
 fn replace_signature(
@@ -140,6 +160,16 @@ fn ensure_unique(data: &[u8], signature: &[u8], position: usize, label: &str) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reverting_hotkeys_preserves_other_file_service_edits() {
+        let mut data = fixture();
+        data.extend_from_slice(b",/*XIT_REMOTE_FILE_MANAGER*/h=!0");
+        let before = data.clone();
+        patch_bytes(&mut data).unwrap();
+        revert_bytes(&mut data).unwrap();
+        assert_eq!(data, before);
+    }
 
     fn fixture() -> Vec<u8> {
         [

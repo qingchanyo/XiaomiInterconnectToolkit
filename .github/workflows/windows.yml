@@ -85,6 +85,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          python3 -c 'import json;assert json.load(open("windows/release.json"))["publish"], "Release has not been enabled"'
           version=$(python3 -c 'import json;print(json.load(open("windows/release.json"))["version"])')
           tag=$(python3 -c 'import json;print(json.load(open("windows/release.json"))["tag"])')
           directory=candidate/release-output
