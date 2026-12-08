@@ -13,10 +13,5 @@
 /devdocs
 
 
-# Proxy DLLs are tracked; remaining upstream assets can be fetched with SHA256 verification.
-/assets/MiPCMPatcher.png
-/assets/MiPCM_GUI.png
-/assets/MiPCManager.ico
-/assets/MiPCManager.png
-/src/ui/MiPCManager.png
+# The unused upstream font is not redistributed; the UI uses the system font.
 /src/ui/MiSans-Regular.ttf

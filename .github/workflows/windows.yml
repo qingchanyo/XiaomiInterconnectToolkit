@@ -17,8 +17,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - name: Fetch verified build assets
-        run: python windows/tools/fetch_assets.py
+        with:
+          fetch-depth: 0
       - name: Install pinned Rust toolchain
         run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
       - uses: actions/cache/restore@v4
@@ -77,11 +77,11 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - name: Download verified candidates
+      - name: Download build candidates
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name windows-toolkit-candidate --dir candidate
-      - name: Publish EXE, APK, checksums and source to Releases
+      - name: Publish EXE, APK and source to Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -93,6 +93,5 @@ jobs:
             "$directory/XiaomiInterconnectToolkit-$version-windows-x64.exe" \
             "$directory/XiaomiDistFileUnlock-1.0.0.apk" \
             "$directory/XiaomiInterconnectToolkit-$version-source.zip" \
-            "$directory/SHA256SUMS.txt" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "小米互联工具箱 $version" --notes-file "$directory/RELEASE_NOTES.md"

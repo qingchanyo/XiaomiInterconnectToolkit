@@ -1,41 +1,50 @@
-"""Package the EXE, unchanged Android APK, checksums and complete source."""
+"""Package local EXE, Android APK and complete source without network requests."""
 from __future__ import annotations
-import hashlib
+import argparse
 import json
-import os
 import pathlib
 import shutil
 import subprocess
-import urllib.request
 import zipfile
 
 
 def main() -> None:
     repository = pathlib.Path(__file__).resolve().parents[2]
     windows = repository / "windows"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--executable", type=pathlib.Path, help="Local compiled Windows EXE")
+    parser.add_argument("--android-apk", type=pathlib.Path, help="Local Android release APK")
+    arguments = parser.parse_args()
     manifest = json.loads((windows / "release.json").read_text(encoding="utf-8"))
     version = manifest["version"]
     output = repository / "release-output"
     output.mkdir(exist_ok=True)
     executable = output / f"XiaomiInterconnectToolkit-{version}-windows-x64.exe"
-    shutil.copy2(windows / "target/release/MiPCM_GUI.exe", executable)
+    executable_source = arguments.executable or windows / "target/release/MiPCM_GUI.exe"
+    if executable_source.resolve() != executable.resolve():
+        shutil.copy2(executable_source, executable)
 
     apk_name = "XiaomiDistFileUnlock-1.0.0.apk"
     apk = output / apk_name
-    github_repo = os.environ.get("GITHUB_REPOSITORY", "qingchanyo/XiaomiDistFileUnlock")
-    source_commit = "4d9e996684f5d9ebdf4565891391392d7a97eb34"
-    url = f"https://raw.githubusercontent.com/{github_repo}/{source_commit}/releases/v1.0.0/{apk_name}"
-    with urllib.request.urlopen(url, timeout=90) as response:
-        data = response.read(2 * 1024 * 1024)
-    expected = "3d6d8f153b821c3c1a74be626509ee6fa6ab5be1cef8b17d7cf1d3d33021abe2"
-    if hashlib.sha256(data).hexdigest() != expected:
-        raise ValueError("Existing Android release APK checksum mismatch")
-    apk.write_bytes(data)
+    if arguments.android_apk:
+        if arguments.android_apk.resolve() != apk.resolve():
+            shutil.copy2(arguments.android_apk, apk)
+    else:
+        # Reuse this project's existing signed APK from the local Git object database.
+        # CI checks out the full project history; no remote APK request is performed.
+        source_commit = "4d9e996684f5d9ebdf4565891391392d7a97eb34"
+        try:
+            data = subprocess.check_output(
+                ["git", "show", f"{source_commit}:releases/v1.0.0/{apk_name}"],
+                cwd=repository,
+                stderr=subprocess.PIPE,
+            )
+        except subprocess.CalledProcessError:
+            parser.error("Local Git history has no Android APK; provide --android-apk <local-file>")
+        apk.write_bytes(data)
 
     paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=repository).split(b"\0")
     source_files = {path.decode("utf-8") for path in paths if path}
-    for asset in json.loads((windows / "third-party-assets.json").read_text(encoding="utf-8")):
-        source_files.add("windows/" + asset["path"])
     archive = output / f"XiaomiInterconnectToolkit-{version}-source.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         for relative in sorted(source_files):
@@ -46,12 +55,10 @@ def main() -> None:
                 continue
             bundle.write(path, "XiaomiInterconnectToolkit/" + relative)
 
-    checksums = []
-    for path in [executable, apk, archive]:
-        checksums.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}")
-    (output / "SHA256SUMS.txt").write_text("\n".join(checksums) + "\n", encoding="utf-8")
+    (output / "SHA256SUMS.txt").unlink(missing_ok=True)
     shutil.copy2(windows / "RELEASE_NOTES.md", output / "RELEASE_NOTES.md")
-    print("\n".join(checksums))
+    for path in [executable, apk, archive]:
+        print(f"Packaged {path.name}")
 
 
 if __name__ == "__main__":

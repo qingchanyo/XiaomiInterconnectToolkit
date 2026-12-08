@@ -36,10 +36,9 @@
 
 ## 构建
 
-需要 Windows x64、Rust 1.100.1 与 Visual Studio C++ Build Tools / Windows SDK。工具链版本、Cargo.lock 和构建资源摘要均已固定。
+需要 Windows x64、Rust 1.100.1 与 Visual Studio C++ Build Tools / Windows SDK。工具链版本与 Cargo.lock 已固定，图标和代理 DLL 全部随仓库提供。
 
 ```powershell
-python tools/fetch_assets.py
 cargo test --locked --all-features
 cargo clippy --locked --all-features --all-targets -- -D warnings
 cargo build --locked --release --no-default-features --features gui --bin MiPCM_GUI
@@ -47,7 +46,9 @@ cargo build --locked --release --no-default-features --features gui --bin MiPCM_
 
 运行输出 `target/release/MiPCM_GUI.exe`，发布时命名为 `XiaomiInterconnectToolkit-<版本>-windows-x64.exe`。这是一个原生 EXE，不会在运行时下载和执行补丁脚本。
 
-两个代理 DLL 直接随仓库提供：`src/patches/device/dlls/msimg32.dll` 和 `src/patches/ai/dlls/userenv.dll`。`tools/fetch_assets.py` 优先验证本地文件，已有且 SHA256 正确的文件无需下载；缺失或不匹配的构建资源才从上游固定提交补齐。来源与 SHA256 保存在 `third-party-assets.json`。界面使用 Windows 系统字体，不重新分发 MiSans 字体。完整源码 Release ZIP 已包含所需构建资源。
+图标保存在 `assets/` 和 `src/ui/MiPCManager.png`，两个代理 DLL 位于 `src/patches/device/dlls/msimg32.dll` 和 `src/patches/ai/dlls/userenv.dll`。构建直接使用这些本地资源，没有上游资源下载步骤或资源哈希校验。界面使用 Windows 系统字体，不重新分发 MiSans 字体。
+
+发布打包执行 `python tools/package_release.py`：EXE 从本地构建输出读取，已有 Android 1.0.0 APK 从本项目的本地 Git 历史读取；浅克隆或需要使用其他本地 APK 时，可传入 `--android-apk <文件路径>`。打包过程没有网络请求，也不生成校验文件。
 
 ## 只读验证
 
@@ -60,7 +61,7 @@ MiPCM_GUI.exe --audit-fixtures <本地样本目录> --report fixture-report.json
 
 `--preview` 展示无操作回调的界面样例，不应用任何补丁。CI 的无管理员清单测试产物只用于本地界面检查，不作为正式 EXE 发布。
 
-正式 Release 仅由包含 `[release-toolkit]` 的 main 分支发布提交触发，所有检查通过后才上传 EXE、未改动的 Android 1.0.0 APK、SHA256SUMS 和完整源码。
+正式 Release 仅由包含 `[release-toolkit]` 的 main 分支发布提交触发，所有检查通过后才上传 EXE、Android APK 和完整源码。
 
 ## 1.0.0 验证记录
 

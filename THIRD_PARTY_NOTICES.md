@@ -24,6 +24,6 @@ JUnit 4.13.2 使用 EPL-1.0；Hamcrest 使用 BSD 许可。它们仅用于测试
 
 `windows/` 基于 Higanoneko 的 [MiPCManager_Patch](https://github.com/Higanoneko/MiPCManager_Patch)，固定上游提交 `5f7f3dbb30325ac20ad62ef5fb5461e6fc4ca07c`（v2.0.9），保留源码版权声明并遵循 [GPL-3.0](windows/LICENSE)。界面使用 Slint；其开源 GPL 许可与 Windows 组件的分发方式一致。Android 代码保持 MIT License。
 
-上游的图标与 msimg32.dll / userenv.dll 代理构建资源保持原字节；两个代理 DLL 直接保存在 `windows/src/patches/` 下各自的 `dlls/` 目录中。来源、路径和 SHA256 列于 [构建资源清单](windows/third-party-assets.json)。不会嵌入或上传用户提供的两个完整 EXE。MiSans 字体不随本工具重新分发，界面使用系统字体。
+图标与 msimg32.dll / userenv.dll 代理构建资源来自上述上游版本，全部直接随仓库提供：[图标目录](windows/assets/)、[界面图标](windows/src/ui/MiPCManager.png)、[设备伪装代理](windows/src/patches/device/dlls/msimg32.dll)、[超级小爱代理](windows/src/patches/ai/dlls/userenv.dll)。构建使用本地文件，没有上游资源下载和资源哈希校验步骤。不会嵌入或上传用户提供的两个完整 EXE。MiSans 字体不随本工具重新分发，界面使用系统字体。
 
 文件服务入口、控制中心白名单、虚拟盘守卫及启动恢复逻辑以新的 Rust 模块实现，行为核对基于用户提供工具及官方原版备份。厂商二进制测试样本、个人日志、账户配置和签名私钥不进入公开源码或 Release。
