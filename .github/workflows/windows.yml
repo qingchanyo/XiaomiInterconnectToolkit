@@ -21,13 +21,14 @@ jobs:
         run: python windows/tools/fetch_assets.py
       - name: Install pinned Rust toolchain
         run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: cargo-cache
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             windows/target
-          key: toolkit-windows-${{ hashFiles('windows/Cargo.lock') }}
+          key: toolkit-windows-${{ hashFiles('windows/Cargo.lock') }}-${{ github.sha }}
           restore-keys: toolkit-windows-
       - name: Check formatting
         working-directory: windows
@@ -58,6 +59,14 @@ jobs:
             windows/Cargo.lock
           if-no-files-found: error
           retention-days: 14
+      - uses: actions/cache/save@v4
+        if: always() && steps.cargo-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            windows/target
+          key: toolkit-windows-${{ hashFiles('windows/Cargo.lock') }}-${{ github.sha }}
 
   publish:
     if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release-toolkit]')

@@ -23,6 +23,17 @@ pub const MISMART_SHARE_REL: &str = "MiSmartShare";
 /// 组件目录迁移的起始版本（major, minor）。
 pub const MISMART_SHARE_MIN_VERSION: (u64, u64) = (6, 0);
 
+/// Frontend assets stay beside XiaomiPCManager.exe in 6.x, even though native
+/// DLLs moved to MiSmartShare. Use an existing legacy layout only as fallback.
+pub fn settings_script_path(version_dir: &Path) -> PathBuf {
+    let frontend = version_dir.join("dist/static/js/main.js");
+    if frontend.is_file() {
+        frontend
+    } else {
+        component_dir(version_dir).join("dist/static/js/main.js")
+    }
+}
+
 /// 探测安装根目录。
 pub fn find_install_root() -> Option<PathBuf> {
     find_product_root(DEFAULT_INSTALL_ROOT, "XiaomiPCManager")
@@ -401,6 +412,20 @@ mod tests {
         assert!(version_at_least(&[10, 0, 1], 6, 0));
         assert!(!version_at_least(&[5, 9, 9, 9], 6, 0));
         assert!(!version_at_least(&[], 6, 0));
+    }
+
+    #[test]
+    fn frontend_assets_prefer_version_root_in_v6() {
+        let root = fixture_root("frontend_path");
+        let version = root.join("6.0.2.30");
+        let frontend = version.join("dist/static/js/main.js");
+        let misplaced = version.join("MiSmartShare/dist/static/js/main.js");
+        fs::create_dir_all(frontend.parent().unwrap()).unwrap();
+        fs::create_dir_all(misplaced.parent().unwrap()).unwrap();
+        fs::write(&frontend, b"version frontend").unwrap();
+        fs::write(&misplaced, b"component frontend").unwrap();
+        assert_eq!(settings_script_path(&version), frontend);
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

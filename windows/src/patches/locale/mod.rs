@@ -35,7 +35,12 @@ pub fn patch_bytes(data: &mut [u8]) -> Result<PatchOutcome> {
         .chain(Some(0))
         .flat_map(u16::to_le_bytes)
         .collect();
-    if infra::bytes::find_bytes(data, &new_path).is_some() {
+    if let Some(at) = infra::bytes::find_bytes(data, &new_path) {
+        let value_at = at + original_path.len();
+        if data.get(value_at..value_at + PATCHED_NAME.len()) == Some(PATCHED_NAME) {
+            data[value_at..value_at + ORIG_NAME.len()].copy_from_slice(ORIG_NAME);
+            return Ok(PatchOutcome::Patched);
+        }
         return Ok(PatchOutcome::AlreadyPatched);
     }
     let paths = infra::bytes::find_all(data, &original_path);
@@ -113,6 +118,24 @@ fn remove_registry_value() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn repairs_a_mix_of_geooverride_and_legacy_xcn_patches() {
+        let old_length = (GEO_KEY.encode_utf16().count() + 1) * 2;
+        let mut data: Vec<u8> = OVERRIDE_KEY
+            .encode_utf16()
+            .chain(Some(0))
+            .flat_map(u16::to_le_bytes)
+            .collect();
+        data.resize(old_length, 0);
+        data.extend_from_slice(PATCHED_NAME);
+        assert_eq!(patch_bytes(&mut data).unwrap(), PatchOutcome::Patched);
+        assert_eq!(&data[old_length..], ORIG_NAME);
+        assert_eq!(
+            patch_bytes(&mut data).unwrap(),
+            PatchOutcome::AlreadyPatched
+        );
+    }
 
     #[test]
     fn patch_then_idempotent() {

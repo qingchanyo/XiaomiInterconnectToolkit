@@ -177,7 +177,7 @@ mod tests {
     fn builtin_list_is_usable() {
         let devices = super::devices();
         assert!(!devices.is_empty());
-        assert_eq!(default_code(), "TM2425");
+        assert_eq!(default_code(), "TM2430");
         assert_eq!(name_of("TM2425"), Some("Redmi Book Pro 14 (2026)"));
         assert_eq!(name_of("UNKNOWN"), None);
         assert!(
@@ -185,7 +185,7 @@ mod tests {
                 .iter()
                 .all(|device| !device.code.is_empty() && !device.name.is_empty())
         );
-        assert_eq!(devices[0].label(), "TM2425 · Redmi Book Pro 14 (2026)");
+        assert_eq!(devices[0].label(), "TM2430 · Redmi Book 14 (2027)");
     }
 
     #[test]

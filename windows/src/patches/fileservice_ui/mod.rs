@@ -98,7 +98,7 @@ mod tests {
     #[test]
     fn does_not_treat_an_unrelated_true_expression_as_success() {
         assert!(patch_text("RemoteFileManager;h=!0;unrelated", None).is_err());
-        let source = format!("prefix,{OLD},suffix");
+        let source = format!("const feature='RemoteFileManager';prefix,{OLD},suffix");
         let legacy = source.replace(OLD, "h=!0");
         let fixed = patch_text(&legacy, Some(&source)).unwrap();
         assert!(fixed.contains(MARKER));

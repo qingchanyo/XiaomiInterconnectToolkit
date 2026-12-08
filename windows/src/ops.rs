@@ -170,7 +170,7 @@ fn push_full_installation_status(root: &Path, out: &mut Vec<String>) {
             } else {
                 push_file_status(&component.join(camera::TARGET_DLL), out);
             }
-            let hotkey_path = component.join(hotkey::TARGET_RELATIVE_PATH);
+            let hotkey_path = install::settings_script_path(&version);
             let hotkey_state = if hotkey_path.exists() {
                 hotkey::current_state(&hotkey_path)
                     .map(|state| state.label().to_string())
@@ -475,8 +475,8 @@ pub fn revert_camera(dll: Option<PathBuf>, no_kill: bool) -> Result<Vec<String>>
 // ===================== 鼠标快捷键 =====================
 
 pub fn apply_mouse_hotkeys(dir: Option<PathBuf>, no_kill: bool) -> Result<Vec<String>> {
-    let dir = resolve_component_dir_or(dir)?;
-    let path = dir.join(hotkey::TARGET_RELATIVE_PATH);
+    let dir = resolve_full_version_dir_or(dir)?;
+    let path = install::settings_script_path(&dir);
     if !path.is_file() {
         bail!("在 {} 中未找到快捷键设置脚本", path.display());
     }
@@ -506,8 +506,8 @@ pub fn apply_mouse_hotkeys(dir: Option<PathBuf>, no_kill: bool) -> Result<Vec<St
 }
 
 pub fn revert_mouse_hotkeys(dir: Option<PathBuf>, no_kill: bool) -> Result<Vec<String>> {
-    let dir = resolve_component_dir_or(dir)?;
-    let path = dir.join(hotkey::TARGET_RELATIVE_PATH);
+    let dir = resolve_full_version_dir_or(dir)?;
+    let path = install::settings_script_path(&dir);
     if !path.is_file() {
         bail!("在 {} 中未找到快捷键设置脚本", path.display());
     }
