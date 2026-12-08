@@ -18,7 +18,12 @@ fn main() {
     if mipcmanager_patch::diagnostics::handle_readonly_arguments() {
         return;
     }
-    let preview = std::env::args().any(|argument| argument == "--preview");
+    let preview = std::env::args().any(|argument| argument == "--preview")
+        || std::env::current_exe().is_ok_and(|path| {
+            path.file_stem()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.ends_with("-preview-test"))
+        });
     if !preview {
         elevate::ensure_elevated();
     }

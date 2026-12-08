@@ -270,6 +270,18 @@ pub fn find_bool_string_methods(pe: &PeImage, type_name: &str) -> Result<Vec<Boo
         t.rows(3) == 0 && t.rows(5) == 0,
         "不支持 FieldPtr/MethodPtr 元数据布局"
     );
+    let type_start = t.table_offset[2].context("缺少 TypeDef 表")?;
+    let type_row_size = t.row_size(2)?;
+    let matching_types = (0..t.rows(2))
+        .filter(|row| {
+            let name_at = type_start + *row as usize * type_row_size + 4;
+            t.get_string(t.read_index(name_at, t.str_w)) == type_name
+        })
+        .count();
+    ensure!(
+        matching_types == 1,
+        "目标类型数量为 {matching_types}，拒绝猜测白名单方法"
+    );
     let row = t
         .find_type(type_name)
         .with_context(|| format!("没有找到 {type_name}"))?;
@@ -323,6 +335,7 @@ pub fn find_bool_string_methods(pe: &PeImage, type_name: &str) -> Result<Vec<Boo
             3 => {
                 ensure!(pe.data.get(body..body + 12).is_some(), "方法头越界");
                 let flags = rd_u16(&pe.data, body);
+                ensure!(flags >> 12 >= 3, "Fat 方法头长度无效");
                 ensure!(flags & 8 == 0, "白名单方法包含额外异常处理段，拒绝覆盖");
                 (
                     body + ((flags >> 12) as usize) * 4,

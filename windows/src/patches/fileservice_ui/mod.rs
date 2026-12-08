@@ -45,13 +45,14 @@ pub fn patch_text(text: &str, baseline: Option<&str>) -> Result<String> {
 }
 
 fn baseline(path: &Path) -> Option<String> {
+    let gate = Regex::new(GATE).ok()?;
     for suffix in [".bak", ".orig.bak"] {
         let mut name = path.as_os_str().to_os_string();
         name.push(suffix);
-        if let Ok(value) = std::fs::read_to_string(std::path::PathBuf::from(name)) {
-            if Regex::new(GATE).ok()?.is_match(&value) {
-                return Some(value);
-            }
+        if let Ok(value) = std::fs::read_to_string(std::path::PathBuf::from(name))
+            && gate.is_match(&value)
+        {
+            return Some(value);
         }
     }
     None
