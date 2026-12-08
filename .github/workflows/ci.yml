@@ -2,7 +2,9 @@ name: Build and verify
 
 on:
   push:
+    paths: ['app/**', 'gradle/**', 'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradlew', 'gradlew.bat', 'tools/**', '.github/workflows/ci.yml']
   pull_request:
+    paths: ['app/**', 'gradle/**', 'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradlew', 'gradlew.bat', 'tools/**', '.github/workflows/ci.yml']
   workflow_dispatch:
 
 permissions:

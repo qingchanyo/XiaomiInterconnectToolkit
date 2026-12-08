@@ -1,0 +1,88 @@
+name: Windows toolkit
+
+on:
+  push:
+    branches: [main, toolkit-integration]
+    paths: ['windows/**', '.github/workflows/windows.yml']
+  pull_request:
+    paths: ['windows/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Fetch verified build assets
+        run: python windows/tools/fetch_assets.py
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            windows/target
+          key: toolkit-windows-${{ hashFiles('windows/Cargo.lock') }}
+          restore-keys: toolkit-windows-
+      - name: Check formatting
+        working-directory: windows
+        run: cargo fmt --all -- --check
+      - name: Test all features
+        working-directory: windows
+        run: cargo test --locked --all-features
+      - name: Clippy
+        working-directory: windows
+        run: cargo clippy --locked --all-features --all-targets -- -D warnings
+      - name: Build standalone Windows EXE
+        working-directory: windows
+        run: cargo build --locked --release --no-default-features --features gui --bin MiPCM_GUI
+      - name: Package release candidates
+        run: python windows/tools/package_release.py
+      - name: Build preview without administrator manifest
+        working-directory: windows
+        env:
+          MIPCM_SKIP_GUI_MANIFEST: '1'
+        run: |
+          cargo build --locked --release --no-default-features --features gui --bin MiPCM_GUI
+          Copy-Item -LiteralPath target/release/MiPCM_GUI.exe -Destination ../release-output/XiaomiInterconnectToolkit-preview-test.exe
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: windows-toolkit-candidate
+          path: |
+            release-output/
+            windows/Cargo.lock
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release-toolkit]')
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Download verified candidates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name windows-toolkit-candidate --dir candidate
+      - name: Publish EXE, APK, checksums and source to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 -c 'import json;print(json.load(open("windows/release.json"))["version"])')
+          tag=$(python3 -c 'import json;print(json.load(open("windows/release.json"))["tag"])')
+          directory=candidate/release-output
+          gh release create "$tag" \
+            "$directory/XiaomiInterconnectToolkit-$version-windows-x64.exe" \
+            "$directory/XiaomiDistFileUnlock-1.0.0.apk" \
+            "$directory/XiaomiInterconnectToolkit-$version-source.zip" \
+            "$directory/SHA256SUMS.txt" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "小米互联工具箱 $version" --notes-file "$directory/RELEASE_NOTES.md"

@@ -8,7 +8,11 @@ local.properties
 *.keystore
 *.p12
 *.apk
-!releases/**/*.apk
 *.apks
 *.aab
 .DS_Store
+
+# Native toolkit build outputs and local analysis
+release-output/
+**/__pycache__/
+*.pyc

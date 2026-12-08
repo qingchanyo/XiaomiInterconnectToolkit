@@ -1,0 +1,24 @@
+/target
+/target_alt
+
+# 补丁运行时产物
+*.orig.bak
+*.patch.tmp
+
+/Patches_Example
+
+/log
+
+# For Personally Using Dev Docs
+/devdocs
+
+
+# Immutable upstream build assets are fetched with SHA256 verification.
+/assets/MiPCMPatcher.png
+/assets/MiPCM_GUI.png
+/assets/MiPCManager.ico
+/assets/MiPCManager.png
+/src/patches/ai/dlls/userenv.dll
+/src/patches/device/dlls/msimg32.dll
+/src/ui/MiPCManager.png
+/src/ui/MiSans-Regular.ttf

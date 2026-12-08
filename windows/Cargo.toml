@@ -1,0 +1,70 @@
+[package]
+name = "xiaomi_interconnect_toolkit"
+version = "1.0.0"
+edition = "2024"
+description = "小米互联工具箱：电脑管家解锁、文件共享启动恢复及互联组件管理"
+license = "GPL-3.0-only"
+
+[lib]
+name = "mipcmanager_patch"
+path = "src/lib.rs"
+
+[[bin]]
+name = "MiPCM_CLI"
+path = "src/main.rs"
+required-features = ["cli"]
+
+[[bin]]
+name = "MiPCM_GUI"
+path = "src/ui/gui/app.rs"
+required-features = ["gui"]
+
+[features]
+default = ["gui"]
+cli = ["dep:ratatui", "dep:crossterm"]
+gui = ["dep:slint", "dep:rfd"]
+
+[dependencies]
+anyhow = "1"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+clap = { version = "4", default-features = false, features = ["derive", "help", "usage", "std"] }
+
+# TUI (optional, gated by "cli" feature)
+ratatui = { version = "0.30", optional = true, default-features = false, features = ["crossterm_0_29", "macros", "underline-color"] }
+crossterm = { version = "0.29", optional = true, default-features = false, features = ["events"] }
+
+# GUI (optional, gated by "gui" feature)
+slint = { version = "1.18", optional = true, default-features = false, features = ["backend-winit", "renderer-software", "compat-1-2"] }
+rfd = { version = "0.17", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+sysinfo = { version = "0.39", default-features = false, features = ["system"] }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Threading",
+    "Win32_System_SystemInformation",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+embed-resource = "3.0.12"
+slint-build = "1.18"
+
+[profile.release]
+strip = true
+opt-level = 'z'
+lto = true
+codegen-units = 1
+panic = 'abort'

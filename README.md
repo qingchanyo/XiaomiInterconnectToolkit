@@ -1,10 +1,38 @@
-# XiaomiDistFileUnlock
+# XiaomiInterconnectToolkit · 小米互联工具箱
 
-用于小米 / Redmi 手机的 **Modern Xposed API 102** 模块，解除设备互联中分布式文件服务的手机机型白名单，供小米电脑管家访问手机存储。
+一个项目同时维护 Windows 电脑管家工具和 Android 文件服务解锁模块。
 
-**当前状态：实验版本。** 已定位目标 APK 的检查逻辑；编译、单元测试和 APK 检查记录见 [验证说明](docs/VALIDATION.md)。手机弹出授权、电脑出现手机盘符等结果仍需实机验证。
+**[下载 EXE / APK / 完整源码（Releases）](https://github.com/qingchanyo/XiaomiInterconnectToolkit/releases)**
 
-**[下载 v1.0.0 APK](https://github.com/qingchanyo/XiaomiDistFileUnlock/raw/refs/heads/main/releases/v1.0.0/XiaomiDistFileUnlock-1.0.0.apk)** · [SHA-256 校验文件](releases/v1.0.0/XiaomiDistFileUnlock-1.0.0.apk.sha256)
+| 组件 | 用途 | 源码 |
+| --- | --- | --- |
+| Windows 独立 EXE | 整合 MiPCM_GUI 2.0.9 的功能与 6.x 解锁，追加文件服务启动恢复修复 | [windows](windows/) |
+| Android APK | Modern Xposed API 102；解除手机端分布式文件服务机型白名单 | [app](app/) |
+
+安装包只放在 Releases。Windows 工具不需要安装 Python；手机模块仍需 Root 及支持 Modern API 102 的框架。
+
+## Windows 工具
+
+沿用 MiPCM_GUI 的 Rust/Slint 界面，保留地区伪装、设备伪装、音频广播与 Wi-Fi 路由、鼠标快捷键、安装/卸载及超级小爱功能，并加入：
+
+- 文件服务设置入口解锁（main.js）。
+- 控制中心机型白名单解锁（仅匹配 static bool(string) 的 Is*Supported 方法）。
+- 手机存储虚拟盘机型守卫解锁。
+- 文件服务启动恢复修复，与虚拟盘解锁在同一个 MiSmartShareDLL.dll 中完成，也可单独追加启动修复。
+
+启动恢复修复只支持已审计的 **6.0.2.30** 原版及已知解锁文件。它在保存开关为开启时调用原程序的 HandleEnable(true)，再初始化共享；关闭状态的判断保留。其他版本不会套用固定偏移。
+
+**使用：**从托盘完全退出电脑管家，运行 EXE，选择需要的操作，完成后重新打开管家。打开工具本身只检查状态。新增操作会创建独立、校验过的备份；“撤销本工具修改”恢复到本工具首次修改该文件前的状态，不会自动拿旧的 .orig 文件覆盖。后续被其他工具修改过的文件会拒绝整文件撤销。
+
+手机虚拟盘入口解锁不等于授权完成，仍需手机组件支持和本人授权。升级电脑管家、运行其他覆盖文件的补丁后需重新核对。
+
+详见 [Windows 构建及验证说明](windows/README.md)。Windows 部分基于 [Higanoneko/MiPCManager_Patch v2.0.9](https://github.com/Higanoneko/MiPCManager_Patch/tree/v2.0.9)，遵循 GPL-3.0 并保留上游署名。
+
+## Android 手机模块 XiaomiDistFileUnlock
+
+用于小米 / Redmi 手机的 **Modern Xposed API 102** 模块，解除设备互联中分布式文件服务的手机机型白名单，供小米电脑管家访问手机存储。现有包名、版本和签名保持，APK 与原 1.0.0 一致。
+
+已有用户确认文件共享开关和电脑端手机存储入口出现；完整读写兼容性仍需结合具体系统组件验证。模块不自动同意访问授权。
 
 ## 适用范围
 
@@ -16,7 +44,7 @@
 
 ## 下载和使用
 
-1. 下载上方 APK，或在仓库的 [安装包目录](releases/v1.0.0) 获取 APK 及 SHA-256 校验文件，然后安装 APK。
+1. 下载上方 APK，或在项目的 [Releases](https://github.com/qingchanyo/XiaomiInterconnectToolkit/releases) 获取 APK 及 SHA-256 校验文件，然后安装 APK。
 2. 在支持 API 102 的框架管理器中启用 **小米手机文件服务解锁**。
 3. 作用域只保留 **设备互联 / 互联互通服务 / 投屏（`com.milink.service`）**。框架应允许该包的相关进程加载模块。
 4. 重启手机，使模块在设备互联初始化之前加载。
@@ -93,4 +121,4 @@ Linux / macOS 对应使用 `./gradlew`。Debug 包有独立的 `.debug` 包名�
 - 编译期依赖：[libxposed API 102.0.0](https://github.com/libxposed/api)，Apache-2.0；API 由框架提供，不打入模块 APK。
 - 测试依赖：JUnit 4.13.2（EPL-1.0）及其 Hamcrest 依赖，仅用于本地和 CI 测试。
 
-本项目源码使用 [MIT License](LICENSE)。Gradle Wrapper 等第三方组件的许可见 [第三方说明](THIRD_PARTY_NOTICES.md)。不包含小米原厂 APK、DEX 或电脑补丁文件；与小米官方无关。
+Android 模块源码使用 [MIT License](LICENSE)；Windows 工具源码使用 [GPL-3.0](windows/LICENSE)。Gradle Wrapper 等第三方组件的许可见 [第三方说明](THIRD_PARTY_NOTICES.md)。不包含小米原厂 APK、DEX 或被修改的厂商 DLL；与小米官方无关。

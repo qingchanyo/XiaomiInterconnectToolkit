@@ -1,0 +1,663 @@
+import {
+    Button,
+    LineEdit,
+    TextEdit,
+    ComboBox,
+    Spinner,
+    ScrollView,
+    CheckBox,
+    Palette,
+} from "std-widgets.slint";
+
+// Use the Windows system font; do not redistribute the upstream font asset.
+
+export component AppWindow inherits Window {
+    title: "XiaomiInterconnectToolkit 1.0.0";
+    icon: @image-url("MiPCManager.png");
+    default-font-family: "Microsoft YaHei UI";
+    default-font-size: 14px;
+    preferred-width: 1280px;
+    preferred-height: 720px;
+    min-width: 1100px;
+    min-height: 720px;
+
+    in-out property <string> status-text;
+    in-out property <string> log-text;
+    in-out property <bool> full-features: false;
+    in-out property <bool> xiaoai-available: false;
+    in-out property <string> last-error;
+    in-out property <length> log-viewport-y: 0px;
+    in-out property <bool> downloading: false;
+    in-out property <bool> xiaoai-busy: false;
+    in-out property <bool> camera-supported: true;
+    in-out property <bool> v6-available: false;
+    in-out property <bool> startup-supported: false;
+    in-out property <bool> patch-busy: false;
+    in-out property <bool> include-startup: true;
+    in-out property <bool> show-confirm: false;
+    in-out property <string> confirm-desc;
+    in-out property <string> url-input;
+    in-out property <string> path-input;
+    in-out property <string> xiaoai-url-input;
+    in-out property <string> xiaoai-path-input;
+    // 预填内容由 devicelist 首项在启动时注入
+    in-out property <string> custom-model-input: "";
+    in-out property <[string]> model-presets;
+    in-out property <[string]> model-codes;
+    in-out property <int> model-idx: 0;
+    in-out property <bool> custom-mode: false;
+
+    pure callback tr(string) -> string;
+
+    callback refresh();
+    callback apply-locale();
+    callback revert-locale();
+    callback apply-device(string);
+    callback revert-device();
+    callback apply-camera();
+    callback revert-camera();
+    callback apply-hotkey();
+    callback revert-hotkey();
+    callback apply-audio-wifi();
+    callback apply-audio-lan();
+    callback revert-audio();
+    callback apply-xiaoai();
+    callback revert-xiaoai();
+    callback download-and-install(string);
+    callback browse-installer();
+    callback start-install(string);
+    callback download-and-install-xiaoai(string);
+    callback browse-xiaoai-installer();
+    callback start-xiaoai-install(string);
+    callback uninstall-msix();
+    callback request-uninstall();
+    callback confirm-uninstall();
+    callback cancel-uninstall();
+    callback clear-log();
+    callback apply-file-feature(int, bool, bool);
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: root.tr("app.title");
+                font-size: 24px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+
+            HorizontalLayout {
+                alignment: end;
+                spacing: 6px;
+                Button {
+                    height: 30px;
+                    width: 80px;
+                    text: root.tr("btn.refresh");
+                    clicked => { root.refresh(); }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+
+            VerticalLayout {
+                min-width: 320px;
+                preferred-width: 360px;
+                spacing: 10px;
+
+                Rectangle {
+                    border-radius: 10px;
+                    border-width: 1px;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 8px;
+                        Text {
+                            text: root.tr("section.status");
+                            font-weight: 700;
+                        }
+
+                        TextEdit {
+                            text <=> root.status-text;
+                            read-only: true;
+                            min-height: 60px;
+                        }
+
+                        if !root.full-features: Text {
+                            text: root.tr("gui.warn.no_full");
+                        }
+                    }
+                }
+
+                Rectangle {
+                    border-radius: 10px;
+                    border-width: 1px;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 8px;
+                        HorizontalLayout {
+                            Text {
+                                text: root.tr("gui.log.title");
+                                font-weight: 700;
+                                font-size: 16px;
+                                vertical-alignment: center;
+                            }
+
+                            HorizontalLayout {
+                                alignment: end;
+                                Button {
+                                    height: 30px;
+                                    width: 80px;
+                                    text: root.tr("btn.clear-log");
+                                    clicked => { root.clear-log(); }
+                                }
+                            }
+                        }
+
+                        if root.last-error != "": Text {
+                            text: root.tr("gui.warn.recent_error") + root.last-error;
+                            color: #dc3730;
+                            font-size: 16px;
+                        }
+                        TextEdit {
+                            text <=> root.log-text;
+                            read-only: true;
+                            min-height: 100px;
+                            preferred-height: 200px;
+                            content-y <=> root.log-viewport-y;
+                        }
+                    }
+                }
+            }
+
+            ScrollView {
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 10px;
+
+                    Rectangle {
+                        border-radius: 10px;
+                        border-width: 1px;
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 10px;
+                            Text { text: root.tr("xit.section"); font-size: 16px; font-weight: 700; }
+                            Text { text: root.tr("xit.close_hint"); wrap: word-wrap; }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                Text { text: root.tr("xit.file_entry"); vertical-alignment: center; min-width: 160px; }
+                                Button { text: root.tr("btn.apply"); primary: true; enabled: root.v6-available && !root.patch-busy;
+                                    clicked => { root.apply-file-feature(0, false, false); } }
+                                Button { text: root.tr("xit.undo"); enabled: root.v6-available && !root.patch-busy;
+                                    clicked => { root.apply-file-feature(0, true, false); } }
+                            }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                Text { text: root.tr("xit.model_support"); vertical-alignment: center; min-width: 160px; }
+                                Button { text: root.tr("btn.apply"); primary: true; enabled: root.v6-available && !root.patch-busy;
+                                    clicked => { root.apply-file-feature(1, false, false); } }
+                                Button { text: root.tr("xit.undo"); enabled: root.v6-available && !root.patch-busy;
+                                    clicked => { root.apply-file-feature(1, true, false); } }
+                            }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                Text { text: root.tr("xit.phone_drive"); vertical-alignment: center; min-width: 160px; }
+                                Button { text: root.tr("btn.apply"); primary: true; enabled: root.v6-available && !root.patch-busy;
+                                    clicked => { root.apply-file-feature(2, false, root.startup-supported && root.include-startup); } }
+                                Button { text: root.tr("xit.undo_dll"); enabled: root.v6-available && !root.patch-busy;
+                                    clicked => { root.apply-file-feature(2, true, false); } }
+                            }
+                            CheckBox { text: root.tr("xit.include_startup"); checked <=> root.include-startup; enabled: root.startup-supported && !root.patch-busy; }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                Text { text: root.tr("xit.startup"); vertical-alignment: center; min-width: 160px; }
+                                Button { text: root.tr("xit.startup_only"); primary: true; enabled: root.startup-supported && !root.patch-busy;
+                                    clicked => { root.apply-file-feature(3, false, true); } }
+                                if root.patch-busy: Spinner { indeterminate: true; }
+                            }
+                            Text { text: root.tr("xit.phone_note"); wrap: word-wrap; }
+                        }
+                    }
+
+                    Rectangle {
+                        border-radius: 10px;
+                        border-width: 1px;
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 10px;
+                            Text {
+                                text: root.tr("section.patches");
+                                font-weight: 700;
+                                font-size: 16px;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Text {
+                                    text: root.tr("patch.locale");
+                                    vertical-alignment: center;
+                                    min-width: 90px;
+                                    font-size: 16px;
+                                }
+
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    Button {
+                                        height: 30px;
+                                        width: 80px;
+                                        primary: true;
+                                        text: root.tr("btn.apply");
+                                        clicked => { root.apply-locale(); }
+                                    }
+
+                                    Button {
+                                        height: 30px;
+                                        width: 80px;
+                                        text: root.tr("btn.revert");
+                                        clicked => { root.revert-locale(); }
+                                    }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Text {
+                                    text: root.tr("patch.device");
+                                    vertical-alignment: center;
+                                    min-width: 90px;
+                                    font-size: 16px;
+                                }
+
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    alignment: end;
+                                    CheckBox {
+                                        text: root.tr("hint.custom");
+                                        checked <=> root.custom-mode;
+                                    }
+                                    if !root.custom-mode: ComboBox {
+                                        model: root.model-presets;
+                                        current-index <=> root.model-idx;
+                                        width: 320px;
+                                    }
+                                    if root.custom-mode: LineEdit {
+                                        text <=> root.custom-model-input;
+                                        placeholder-text: root.tr("hint.model.code");
+                                        width: 320px;
+                                    }
+
+                                    Button {
+                                        height: 30px;
+                                        width: 80px;
+                                        primary: true;
+                                        text: root.tr("btn.apply");
+                                        enabled: root.full-features && !root.patch-busy;
+                                        clicked => {
+                                             if root.custom-mode {
+                                                 root.apply-device(root.custom-model-input);
+                                             } else {
+                                                 root.apply-device(root.model-codes[root.model-idx]);
+                                             }
+                                         }
+                                    }
+
+                                    Button {
+                                        height: 30px;
+                                        width: 80px;
+                                        text: root.tr("btn.revert");
+                                        enabled: root.full-features && !root.patch-busy;
+                                        clicked => { root.revert-device(); }
+                                    }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 10px;
+                                visible: root.camera-supported;
+                                Text {
+                                    text: root.tr("patch.camera");
+                                    vertical-alignment: center;
+                                    min-width: 90px;
+                                    font-size: 16px;
+                                }
+
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    Button {
+                                        height: 30px;
+                                        width: 80px;
+                                        primary: true;
+                                        text: root.tr("btn.apply");
+                                        enabled: root.full-features && !root.patch-busy;
+                                        clicked => { root.apply-camera(); }
+                                    }
+
+                                    Button {
+                                        height: 30px;
+                                        width: 80px;
+                                        text: root.tr("btn.revert");
+                                        enabled: root.full-features && !root.patch-busy;
+                                        clicked => { root.revert-camera(); }
+                                    }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Text {
+                                    text: root.tr("patch.hotkey");
+                                    vertical-alignment: center;
+                                    min-width: 90px;
+                                    font-size: 16px;
+                                }
+
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    Button {
+                                        height: 30px;
+                                        width: 80px;
+                                        primary: true;
+                                        text: root.tr("btn.apply");
+                                        enabled: root.full-features && !root.patch-busy;
+                                        clicked => { root.apply-hotkey(); }
+                                    }
+
+                                    Button {
+                                        height: 30px;
+                                        width: 80px;
+                                        text: root.tr("btn.revert");
+                                        enabled: root.full-features && !root.patch-busy;
+                                        clicked => { root.revert-hotkey(); }
+                                    }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Text {
+                                    text: root.tr("patch.audio");
+                                    vertical-alignment: center;
+                                    min-width: 90px;
+                                    font-size: 16px;
+                                }
+
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    Button {
+                                        height: 30px;
+                                        width: 80px;
+                                        primary: true;
+                                        text: root.tr("btn.wifi");
+                                        enabled: root.full-features && !root.patch-busy;
+                                        clicked => { root.apply-audio-wifi(); }
+                                    }
+
+                                    Button {
+                                        height: 30px;
+                                        width: 80px;
+                                        primary: true;
+                                        text: root.tr("btn.lan");
+                                        enabled: root.full-features && !root.patch-busy;
+                                        clicked => { root.apply-audio-lan(); }
+                                    }
+
+                                    Button {
+                                        height: 30px;
+                                        width: 80px;
+                                        text: root.tr("btn.revert");
+                                        enabled: root.full-features && !root.patch-busy;
+                                        clicked => { root.revert-audio(); }
+                                    }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Text {
+                                    text: root.tr("patch.xiaoai");
+                                    vertical-alignment: center;
+                                    min-width: 90px;
+                                    font-size: 16px;
+                                }
+
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    Button {
+                                        height: 30px;
+                                        width: 80px;
+                                        primary: true;
+                                        text: root.tr("btn.apply");
+                                        enabled: root.xiaoai-available && !root.xiaoai-busy && !root.patch-busy;
+                                        clicked => { root.apply-xiaoai(); }
+                                    }
+
+                                    Button {
+                                        height: 30px;
+                                        width: 80px;
+                                        text: root.tr("btn.revert");
+                                        enabled: root.xiaoai-available && !root.xiaoai-busy && !root.patch-busy;
+                                        clicked => { root.revert-xiaoai(); }
+                                    }
+                                }
+                            }
+
+                        }
+                    }
+
+                    Rectangle {
+                        border-radius: 10px;
+                        border-width: 1px;
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 8px;
+                            Text {
+                                text: root.tr("install.title");
+                                font-weight: 700;
+                                font-size: 16px;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 6px;
+                                LineEdit {
+                                    text <=> root.url-input;
+                                    placeholder-text: root.tr("install.download.placeholder");
+                                }
+
+                                if root.downloading: Spinner {
+                                    indeterminate: true;
+                                }
+                                Button {
+                                    height: 30px;
+                                    width: 166px;
+                                    primary: true;
+                                    text: root.tr("install.download.and.install");
+                                    enabled: !root.downloading && root.url-input != "";
+                                    clicked => { root.download-and-install(root.url-input); }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 6px;
+                                LineEdit {
+                                    text <=> root.path-input;
+                                    placeholder-text: root.tr("install.file.placeholder");
+                                }
+
+                                Button {
+                                    height: 30px;
+                                    width: 80px;
+                                    text: root.tr("btn.select");
+                                    clicked => { root.browse-installer(); }
+                                }
+
+                                Button {
+                                    height: 30px;
+                                    width: 80px;
+                                    primary: true;
+                                    text: root.tr("btn.start-install");
+                                    enabled: root.path-input != "";
+                                    clicked => { root.start-install(root.path-input); }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        border-radius: 10px;
+                        border-width: 1px;
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 8px;
+                            Text {
+                                text: root.tr("install.xiaoai.title");
+                                font-weight: 700;
+                                font-size: 16px;
+                            }
+                            Text {
+                                text: root.tr("install.xiaoai.note");
+                            }
+
+                            HorizontalLayout {
+                                spacing: 6px;
+                                LineEdit {
+                                    text <=> root.xiaoai-url-input;
+                                    placeholder-text: root.tr("install.download.placeholder");
+                                }
+
+                                if root.xiaoai-busy: Spinner {
+                                    indeterminate: true;
+                                }
+                                Button {
+                                    height: 30px;
+                                    width: 166px;
+                                    primary: true;
+                                    text: root.tr("install.download.and.install");
+                                    enabled: !root.xiaoai-busy && root.xiaoai-url-input != "";
+                                    clicked => { root.download-and-install-xiaoai(root.xiaoai-url-input); }
+                                }
+                            }
+
+                            HorizontalLayout {
+                                spacing: 6px;
+                                LineEdit {
+                                    text <=> root.xiaoai-path-input;
+                                    placeholder-text: root.tr("install.file.placeholder");
+                                }
+
+                                Button {
+                                    height: 30px;
+                                    width: 80px;
+                                    text: root.tr("btn.select");
+                                    enabled: !root.xiaoai-busy;
+                                    clicked => { root.browse-xiaoai-installer(); }
+                                }
+
+                                Button {
+                                    height: 30px;
+                                    width: 80px;
+                                    primary: true;
+                                    text: root.tr("btn.start-install");
+                                    enabled: !root.xiaoai-busy && root.xiaoai-path-input != "";
+                                    clicked => { root.start-xiaoai-install(root.xiaoai-path-input); }
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        border-radius: 10px;
+                        border-width: 1px;
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 8px;
+                            Text {
+                                text: root.tr("section.uninstall");
+                                font-weight: 700;
+                                font-size: 16px;
+                            }
+
+                            HorizontalLayout {
+                                spacing: 6px;
+                                Button {
+                                    height: 30px;
+                                    text: root.tr("gui.uninstall.msix");
+                                    clicked => { root.uninstall-msix(); }
+                                }
+
+                                Button {
+                                    height: 30px;
+                                    text: root.tr("gui.uninstall.product");
+                                    clicked => { root.request-uninstall(); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.show-confirm: Rectangle {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+        background: #00000080;
+        TouchArea {
+            width: 100%;
+            height: 100%;
+        }
+
+        VerticalLayout {
+            width: 100%;
+            height: 100%;
+            alignment: center;
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    background: Palette.background;
+                    border-radius: 10px;
+                    border-width: 1px;
+                    border-color: Palette.border;
+                    drop-shadow-blur: 16px;
+                    drop-shadow-color: #00000040;
+                    min-width: 380px;
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 16px;
+                        Text {
+                            text: root.tr("section.confirm.uninstall");
+                            font-size: 16px;
+                            font-weight: 700;
+                        }
+
+                        Text {
+                            text: root.confirm-desc;
+                            font-size: 16px;
+                        }
+
+                        HorizontalLayout {
+                            alignment: end;
+                            spacing: 8px;
+                            Button {
+                                height: 30px;
+                                text: root.tr("btn.cancel");
+                                clicked => { root.cancel-uninstall(); }
+                            }
+
+                            Button {
+                                height: 30px;
+                                text: root.tr("btn.confirm");
+                                primary: true;
+                                clicked => { root.confirm-uninstall(); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
