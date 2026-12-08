@@ -2,7 +2,7 @@
 
 ## Gradle Wrapper 9.5.1
 
-`gradlew`、`gradlew.bat` 和 `gradle/wrapper/gradle-wrapper.jar` 来自 [Gradle 官方仓库 v9.5.1](https://github.com/gradle/gradle/tree/v9.5.1)，使用 Apache License 2.0。保留了脚本中的版权声明；许可全文保存在 [gradle/wrapper/LICENSE](gradle/wrapper/LICENSE)，JAR 自身也包含 `META-INF/LICENSE`。
+`android/` 内的 `gradlew`、`gradlew.bat` 和 `gradle/wrapper/gradle-wrapper.jar` 来自 [Gradle 官方仓库 v9.5.1](https://github.com/gradle/gradle/tree/v9.5.1)，使用 Apache License 2.0。保留了脚本中的版权声明；许可全文保存在 [android/gradle/wrapper/LICENSE](android/gradle/wrapper/LICENSE)，JAR 自身也包含 `META-INF/LICENSE`。
 
 Wrapper 的 SHA-256 已与 Gradle 官方校验文件核对；Gradle 分发包的 SHA-256 固定在 `gradle-wrapper.properties` 中。
 

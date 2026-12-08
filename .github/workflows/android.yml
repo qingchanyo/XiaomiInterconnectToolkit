@@ -1,10 +1,10 @@
-name: Build and verify
+name: Android module
 
 on:
   push:
-    paths: ['app/**', 'gradle/**', 'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradlew', 'gradlew.bat', 'tools/**', '.github/workflows/ci.yml']
+    paths: ['android/**', '.github/workflows/android.yml']
   pull_request:
-    paths: ['app/**', 'gradle/**', 'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradlew', 'gradlew.bat', 'tools/**', '.github/workflows/ci.yml']
+    paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:
@@ -14,6 +14,9 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: android
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -52,9 +55,9 @@ jobs:
         with:
           name: development-apk-and-reports
           path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/reports/tests/testDebugUnitTest/
-            app/build/reports/lint-results-debug.html
-            app/build/reports/lint-results-release.html
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/reports/tests/testDebugUnitTest/
+            android/app/build/reports/lint-results-debug.html
+            android/app/build/reports/lint-results-release.html
           retention-days: 14
           if-no-files-found: error

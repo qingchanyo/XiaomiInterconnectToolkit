@@ -14,5 +14,6 @@ local.properties
 
 # Native toolkit build outputs and local analysis
 release-output/
+/releases/
 **/__pycache__/
 *.pyc
