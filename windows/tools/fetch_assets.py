@@ -1,4 +1,4 @@
-"""Fetch immutable upstream build assets; no installers or vendor PC Manager DLLs."""
+"""Verify local build assets first; fetch only missing or mismatched upstream assets."""
 from __future__ import annotations
 import hashlib
 import json

@@ -8,5 +8,6 @@
 gradlew text eol=lf
 gradlew.bat text eol=crlf
 *.jar binary
+*.dll binary
 *.apk binary
 releases/** export-ignore

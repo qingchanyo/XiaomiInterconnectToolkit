@@ -13,12 +13,10 @@
 /devdocs
 
 
-# Immutable upstream build assets are fetched with SHA256 verification.
+# Proxy DLLs are tracked; remaining upstream assets can be fetched with SHA256 verification.
 /assets/MiPCMPatcher.png
 /assets/MiPCM_GUI.png
 /assets/MiPCManager.ico
 /assets/MiPCManager.png
-/src/patches/ai/dlls/userenv.dll
-/src/patches/device/dlls/msimg32.dll
 /src/ui/MiPCManager.png
 /src/ui/MiSans-Regular.ttf

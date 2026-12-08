@@ -47,7 +47,7 @@ cargo build --locked --release --no-default-features --features gui --bin MiPCM_
 
 运行输出 `target/release/MiPCM_GUI.exe`，发布时命名为 `XiaomiInterconnectToolkit-<版本>-windows-x64.exe`。这是一个原生 EXE，不会在运行时下载和执行补丁脚本。
 
-`tools/fetch_assets.py` 只获取上游固定提交中已有的图标和代理构建资源，并验证 `third-party-assets.json` 中的 SHA256。界面使用 Windows 系统字体，不重新分发 MiSans 字体。完整源码 Release ZIP 已包含所需构建资源。
+两个代理 DLL 直接随仓库提供：`src/patches/device/dlls/msimg32.dll` 和 `src/patches/ai/dlls/userenv.dll`。`tools/fetch_assets.py` 优先验证本地文件，已有且 SHA256 正确的文件无需下载；缺失或不匹配的构建资源才从上游固定提交补齐。来源与 SHA256 保存在 `third-party-assets.json`。界面使用 Windows 系统字体，不重新分发 MiSans 字体。完整源码 Release ZIP 已包含所需构建资源。
 
 ## 只读验证
 
