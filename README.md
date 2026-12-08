@@ -2,7 +2,7 @@
 
 一个项目同时维护 Windows 电脑管家工具和 Android 文件服务解锁模块。
 
-**[下载 EXE / APK / 完整源码（Releases）](https://github.com/qingchanyo/XiaomiInterconnectToolkit/releases)**
+**[下载 EXE / APK / 完整源码（Releases）](https://github.com/qingchanyo/XiaomiDistFileUnlock/releases)**
 
 | 组件 | 用途 | 源码 |
 | --- | --- | --- |
@@ -44,7 +44,7 @@
 
 ## 下载和使用
 
-1. 下载上方 APK，或在项目的 [Releases](https://github.com/qingchanyo/XiaomiInterconnectToolkit/releases) 获取 APK 及 SHA-256 校验文件，然后安装 APK。
+1. 下载上方 APK，或在项目的 [Releases](https://github.com/qingchanyo/XiaomiDistFileUnlock/releases) 获取 APK 及 SHA-256 校验文件，然后安装 APK。
 2. 在支持 API 102 的框架管理器中启用 **小米手机文件服务解锁**。
 3. 作用域只保留 **设备互联 / 互联互通服务 / 投屏（`com.milink.service`）**。框架应允许该包的相关进程加载模块。
 4. 重启手机，使模块在设备互联初始化之前加载。

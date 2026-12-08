@@ -2,5 +2,5 @@
   "name": "XiaomiInterconnectToolkit",
   "version": "1.0.0",
   "tag": "toolkit-v1.0.0",
-  "publish": false
+  "publish": true
 }
